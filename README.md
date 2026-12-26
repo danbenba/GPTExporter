@@ -32,7 +32,7 @@ Sur Claude, l'extension reconstruit la branche active via `parent_message_uuid`,
 
 Les sessions **Cowork** et **Claude Code** utilisent un tout autre format (journal d'événements plat au lieu d'un arbre de messages) : l'identifiant est normalisé en `cse_…`, l'organisation passe par l'en-tête `x-organization-uuid`, et les événements sont paginés puis filtrés (les sous-agents, les flux de streaming et les événements de contrôle sont écartés).
 
-Si une conversation refuse de se charger — typiquement celles utilisant la recherche avancée, dont la charge utile peut peser plusieurs dizaines de mégaoctets — l'extension **dégrade progressivement** sa requête (lecture éventuelle → sans `render_all_tools` → sans arbre) avec un délai maximum de 60 s par tentative, puis se rabat sur l'instantané `/latest`.
+Si une conversation refuse de se charger — typiquement celles utilisant la recherche avancée, dont la charge utile peut peser plusieurs dizaines de mégaoctets — l'extension **dégrade progressivement** sa requête (lecture éventuelle → sans `render_all_tools` → sans arbre) avec un délai maximum de 60 s par tentative et de 2 min en tout, puis se rabat sur l'instantané `/latest`.
 
 La version du Chrome Web Store ne demande l'accès qu'à **ChatGPT** et **Claude**. Le build complet (`npm run build`) couvre les cinq sites.
 
