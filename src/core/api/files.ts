@@ -1,3 +1,4 @@
+import { FILE_DOWNLOAD_TIMEOUT_MS, LOOKUP_TIMEOUT_MS } from '@/shared/constants';
 import { logger } from '@/shared/logger';
 import { apiGet } from './client';
 import { endpoints } from './endpoints';
@@ -20,13 +21,16 @@ export async function resolveFileUrl(
   const fileId = extractFileId(assetPointer);
   if (!fileId) return null;
   try {
-    const data = await apiGet<FileDownloadResponse>(endpoints.fileDownload(fileId));
+    const data = await apiGet<FileDownloadResponse>(endpoints.fileDownload(fileId), LOOKUP_TIMEOUT_MS);
     if (data.download_url) return data.download_url;
   } catch (error) {
     logger.warn('primary file endpoint failed, trying the conversation one', error);
   }
   try {
-    const data = await apiGet<FileDownloadResponse>(endpoints.fileDownloadInConversation(fileId, conversationId));
+    const data = await apiGet<FileDownloadResponse>(
+      endpoints.fileDownloadInConversation(fileId, conversationId),
+      LOOKUP_TIMEOUT_MS,
+    );
     return data.download_url ?? null;
   } catch (error) {
     logger.warn('unable to resolve file asset', fileId, error);
@@ -36,7 +40,7 @@ export async function resolveFileUrl(
 
 export async function fetchAsDataUrl(url: string): Promise<string | null> {
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(FILE_DOWNLOAD_TIMEOUT_MS) });
     if (!response.ok) return null;
     const blob = await response.blob();
     return await new Promise<string | null>((resolve) => {

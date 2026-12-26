@@ -1,23 +1,25 @@
+import { CONVERSATION_TIMEOUT_MS } from '@/shared/constants';
 import { ApiError, AuthError, RateLimitError } from './errors';
 import { getAccessToken, invalidateSession } from './session';
 
-async function authorizedFetch(path: string, token: string): Promise<Response> {
+async function authorizedFetch(path: string, token: string, timeoutMs: number): Promise<Response> {
   return fetch(path, {
     credentials: 'include',
     headers: {
       Authorization: `Bearer ${token}`,
     },
+    signal: AbortSignal.timeout(timeoutMs),
   });
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
+export async function apiGet<T>(path: string, timeoutMs = CONVERSATION_TIMEOUT_MS): Promise<T> {
   let token = await getAccessToken();
-  let response = await authorizedFetch(path, token);
+  let response = await authorizedFetch(path, token, timeoutMs);
 
   if (response.status === 401) {
     invalidateSession();
     token = await getAccessToken(true);
-    response = await authorizedFetch(path, token);
+    response = await authorizedFetch(path, token, timeoutMs);
   }
 
   if (response.status === 401 || response.status === 403) {
