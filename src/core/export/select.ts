@@ -1,4 +1,6 @@
+import type { ExportOptions } from '@/core/model/export-options';
 import type { NormalizedConversation, NormalizedMessage } from '@/core/model/normalized';
+import { applyExportOptions } from './filter';
 
 export interface MessageSelection {
   messageIds: string[];
@@ -48,4 +50,27 @@ export function selectMessages(
 
   if (kept.size === 0) throw new MessageNotFoundError();
   return { ...conversation, messages: messages.filter((message) => kept.has(message)) };
+}
+
+/**
+ * Selects first, on the conversation as fetched: page positions and ids refer to that one.
+ * Options then trim the content, but never the whole of what the user picked.
+ */
+export function exportSelection(
+  conversation: NormalizedConversation,
+  selection: MessageSelection,
+  options: ExportOptions,
+): NormalizedConversation {
+  const selected = selectMessages(conversation, selection);
+  const picked = selectMessages(conversation, { ...selection, withPrompt: false });
+  const single: ExportOptions = {
+    ...options,
+    includeUserMessages: true,
+    includeAssistantMessages: true,
+    messageLimit: null,
+  };
+  const trimmed = applyExportOptions(selected, single);
+  const pickedIds = new Set(picked.messages.map((message) => message.id));
+  if (trimmed.messages.some((message) => pickedIds.has(message.id))) return trimmed;
+  return applyExportOptions(selected, { ...single, includeThoughts: true, includeToolBlocks: true });
 }

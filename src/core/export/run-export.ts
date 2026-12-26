@@ -7,7 +7,7 @@ import { buildZip } from './zip';
 import type { AssetMap } from './types';
 import { applyExportOptions } from './filter';
 import { getExporter } from './registry';
-import { selectMessages, type MessageSelection } from './select';
+import { exportSelection, type MessageSelection } from './select';
 
 export type ExportPhase = 'fetching' | 'assets' | 'rendering';
 
@@ -19,16 +19,6 @@ export interface ExportRequest {
   selection?: MessageSelection;
   toClipboard?: boolean;
   onPhase?: (phase: ExportPhase) => void;
-}
-
-/** Conversation-wide filters must not hide the message the user picked. */
-function singleMessageOptions(options: ExportOptions): ExportOptions {
-  return {
-    ...options,
-    includeUserMessages: true,
-    includeAssistantMessages: true,
-    messageLimit: null,
-  };
 }
 
 export async function runExport(request: ExportRequest): Promise<string> {
@@ -44,7 +34,7 @@ export async function runExport(request: ExportRequest): Promise<string> {
   onPhase?.('fetching');
   const { normalized: fetched, raw } = await provider.fetchConversation(conversationId);
   const normalized = selection
-    ? selectMessages(applyExportOptions(fetched, singleMessageOptions(options)), selection)
+    ? exportSelection(fetched, selection, options)
     : applyExportOptions(fetched, options);
 
   onPhase?.('assets');
