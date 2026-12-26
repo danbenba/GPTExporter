@@ -6,13 +6,13 @@ Extension Chrome (Manifest V3) pour exporter vos conversations **ChatGPT**, **Cl
 
 ## Fonctionnalités
 
-- Bouton **« Exporter le chat »** dans l'en-tête de la conversation (à gauche du bouton Adobe Acrobat quand il est présent) pour exporter toute la discussion.
-- Bouton **« Exporter le message »** dans la barre d'actions sous chaque réponse, avec sa propre modale : aperçu du message dans le style ChatGPT, option **Avec mon message**, et sortie au choix (**Télécharger** ou **Copier**).
+- Bouton **« Exporter le chat »** dans l'en-tête de la conversation, à côté de **Partager**, pour exporter toute la discussion.
+- Bouton **« Exporter le message »** dans la barre d'actions sous chaque réponse, avec sa propre modale : aperçu du message dans le style du site, option **Avec mon message**, et sortie au choix (**Télécharger** ou **Copier**).
 - Modale fidèle au design ChatGPT : menu déroulant de format avec icônes, options de base puis section **Options avancées** dépliante, interrupteurs, pills, spinner et **toast** de confirmation reprenant les animations natives.
 - Récupération des données via l'API interne de chatgpt.com (`/backend-api/conversation/{id}`) : export complet et fiable, indépendant du scroll et du DOM.
 - Rendu HTML/PDF au design ChatGPT : bulles utilisateur, blocs de code avec en-tête, bouton copier et coloration syntaxique, cartes de message rédigé.
 - Options : réponses et messages utilisateur, raisonnement, sorties d'outils, sources, horodatage, en-tête détaillé, intégration des images, nombre de messages (tous ou N derniers).
-- Interface bilingue français / anglais (détection automatique de la langue de ChatGPT).
+- Interface bilingue français / anglais (détection automatique de la langue du site).
 - Thèmes clair et sombre/OLED suivant le thème de la page.
 - Entrée **« Exporter le chat »** dans le menu contextuel de chaque conversation de la barre latérale.
 - Chaque export est signé **Exported by GPT Exporter — danbenba.dev**.
@@ -33,6 +33,8 @@ Sur Claude, l'extension reconstruit la branche active via `parent_message_uuid`,
 Les sessions **Cowork** et **Claude Code** utilisent un tout autre format (journal d'événements plat au lieu d'un arbre de messages) : l'identifiant est normalisé en `cse_…`, l'organisation passe par l'en-tête `x-organization-uuid`, et les événements sont paginés puis filtrés (les sous-agents, les flux de streaming et les événements de contrôle sont écartés).
 
 Si une conversation refuse de se charger — typiquement celles utilisant la recherche avancée, dont la charge utile peut peser plusieurs dizaines de mégaoctets — l'extension **dégrade progressivement** sa requête (lecture éventuelle → sans `render_all_tools` → sans arbre) avec un délai maximum de 60 s par tentative, puis se rabat sur l'instantané `/latest`.
+
+La version du Chrome Web Store ne demande l'accès qu'à **ChatGPT** et **Claude**. Le build complet (`npm run build`) couvre les cinq sites.
 
 ## Installation (développement)
 
@@ -56,6 +58,17 @@ Puis dans Chrome :
 | `npm run build` | Typecheck + build de production dans `dist/` |
 | `npm run typecheck` | Vérification TypeScript seule |
 | `npm run zip` | Empaquette `dist/` en `release/gpt-exporter.zip` |
+| `npm run build:store` | Build du Chrome Web Store (ChatGPT et Claude) dans `dist-store/` |
+| `npm run zip:store` | Empaquette `dist-store/` en `release/gpt-exporter-store.zip` |
+| `npm run store:images` | Refait les images du Chrome Web Store dans `store/images/` |
+| `npm test` | Tests unitaires (Vitest) |
+| `npm run test:e2e` | Tests de l'extension empaquetée dans un vrai Chrome |
+
+## Tests
+
+Les tests n'ouvrent aucun compte et n'utilisent aucune vraie conversation. `tests/fixtures/` reproduit la structure des pages et des réponses d'API de ChatGPT et de Claude avec des conversations inventées. Les tests e2e chargent l'extension dans le Chrome installé (`CHROME_PATH` pour en choisir un autre), interceptent toutes les requêtes, cliquent sur les boutons et relisent les fichiers téléchargés.
+
+Quand un site change son interface, commencez par `src/core/providers/<site>/dom.ts` : tous les repères de page y sont regroupés.
 
 ## Architecture
 
@@ -65,6 +78,7 @@ src/
 ├── shared/                   Constantes, logger
 ├── i18n/                     Dictionnaires FR/EN + détection de langue
 ├── core/
+│   ├── providers/            Un dossier par site : repères de page (dom.ts), API, design
 │   ├── model/                Types API ChatGPT, modèle normalisé, options d'export
 │   ├── api/                  Session (accessToken), client authentifié, conversation, fichiers
 │   ├── tree/                 Parcours de l'arbre mapping + normalisation en blocs
@@ -73,8 +87,8 @@ src/
 │       └── registry.ts  run-export.ts
 ├── content/
 │   ├── router.ts             Suivi des navigations SPA (/c/{uuid})
-│   ├── dom/                  Sélecteurs, MutationObserver, thème, repérage des tours
-│   ├── inject/               Bouton d'en-tête + boutons de barre d'actions
+│   ├── dom/                  MutationObserver et suivi du thème
+│   ├── inject/               Bouton d'en-tête, boutons sous les messages, menu de la barre latérale
 │   ├── ui/                   Modale Shadow DOM, toast, styles, icônes
 │   └── options-store.ts      Persistance chrome.storage
 ├── background/               Service worker
