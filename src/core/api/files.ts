@@ -8,8 +8,9 @@ interface FileDownloadResponse {
 }
 
 export function extractFileId(assetPointer: string): string | null {
-  const match = assetPointer.match(/(file[-_][A-Za-z0-9]+)/);
-  return match ? match[1] : null;
+  // Pointers look like file-service://file-abc or sediment://file_abc: skip the scheme.
+  const path = assetPointer.replace(/^[a-z-]+:\/\//i, '');
+  return path.match(/^file[-_][A-Za-z0-9]+/)?.[0] ?? null;
 }
 
 export async function resolveFileUrl(
