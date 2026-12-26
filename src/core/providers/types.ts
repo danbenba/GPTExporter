@@ -46,8 +46,28 @@ export interface ProviderSelectors {
   competitorTurnButton?: string;
   chatMenu?: string;
   chatMenuItem?: string;
-  chatMenuTrigger?: string;
   chatMenuShortcut?: string;
+  /** Destructive entry of a conversation menu: tells it apart from every other menu. */
+  chatMenuDelete?: string;
+  /** Sidebar row owning a conversation link. */
+  chatRow?: string;
+  /** Title-bar trigger of the open conversation's menu. */
+  chatTitleTrigger?: string;
+}
+
+export interface TurnLocation {
+  role: 'user' | 'assistant';
+  /** Ids shared by the page and the API. Empty when the page exposes none. */
+  messageIds: string[];
+  messageIndex: number | null;
+  userMessageIndex: number | null;
+  userPreview: string | null;
+  assistantPreview: string | null;
+}
+
+export interface TurnBar {
+  bar: HTMLElement;
+  turn: HTMLElement;
 }
 
 export interface ProviderToastStyle {
@@ -71,6 +91,8 @@ export interface Provider {
   selectors: ProviderSelectors;
   toast: ProviderToastStyle;
   resolveHeaderAnchor?(): Element | null;
+  listTurnBars?(): TurnBar[];
+  describeTurn?(turn: HTMLElement): TurnLocation;
   matches(url?: string): boolean;
   getConversationId(pathname?: string): string | null;
   conversationUrl(conversationId: string): string;
@@ -78,6 +100,6 @@ export interface Provider {
     normalized: NormalizedConversation;
     raw: unknown;
   }>;
-  resolveAsset(pointer: string): Promise<string | null>;
+  resolveAsset(pointer: string, conversationId?: string): Promise<string | null>;
   isDarkTheme(): boolean;
 }
