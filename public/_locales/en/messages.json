@@ -1,4 +1,4 @@
 {
   "extName": { "message": "GPT Exporter" },
-  "extDescription": { "message": "Export your ChatGPT conversations to Markdown, HTML, JSON, TXT or PDF." }
+  "extDescription": { "message": "Export your ChatGPT and Claude conversations to Markdown, HTML, JSON, TXT or PDF." }
 }

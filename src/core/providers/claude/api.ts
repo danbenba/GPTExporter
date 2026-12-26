@@ -1,4 +1,5 @@
 import { ApiError, AuthError, RateLimitError } from '@/core/api/errors';
+import { CLAUDE_EXPORT_DEADLINE_MS, CONVERSATION_TIMEOUT_MS } from '@/shared/constants';
 import type { ClaudeConversation, ClaudeOrganization } from './model';
 
 const CONVERSATION_QUERIES = [
@@ -8,7 +9,6 @@ const CONVERSATION_QUERIES = [
   'rendering_mode=messages',
 ];
 
-const REQUEST_TIMEOUT_MS = 60_000;
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504, 524, 529]);
 
 let cachedOrgId: string | null = null;
@@ -16,19 +16,13 @@ let cachedOrgId: string | null = null;
 export async function claudeGet<T>(
   path: string,
   extraHeaders: Record<string, string> = {},
+  timeoutMs = CONVERSATION_TIMEOUT_MS,
 ): Promise<T> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      credentials: 'include',
-      headers: { Accept: 'application/json', ...extraHeaders },
-      signal: controller.signal,
-    });
-  } finally {
-    window.clearTimeout(timer);
-  }
+  const response = await fetch(path, {
+    credentials: 'include',
+    headers: { Accept: 'application/json', ...extraHeaders },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
   if (response.headers.get('cf-mitigated') === 'challenge') {
     throw new AuthError('Cloudflare challenge, reload claude.ai and retry');
   }
@@ -87,13 +81,20 @@ function conversationPath(
 export async function fetchClaudeConversation(
   conversationId: string,
 ): Promise<ClaudeConversation> {
+  const deadline = Date.now() + CLAUDE_EXPORT_DEADLINE_MS;
+  const get = <T>(path: string): Promise<T> => {
+    const remaining = Math.max(deadline - Date.now(), 1);
+    return claudeGet<T>(path, {}, Math.min(CONVERSATION_TIMEOUT_MS, remaining));
+  };
+
   let organizationId = await getOrganizationId();
   let lastError: unknown = null;
   let retriedOrganization = false;
 
   for (const query of CONVERSATION_QUERIES) {
+    if (Date.now() >= deadline) throw lastError;
     try {
-      return await claudeGet<ClaudeConversation>(
+      return await get<ClaudeConversation>(
         conversationPath(organizationId, conversationId, query),
       );
     } catch (error) {
@@ -105,7 +106,7 @@ export async function fetchClaudeConversation(
         invalidateOrganization();
         organizationId = await getOrganizationId(true);
         try {
-          return await claudeGet<ClaudeConversation>(
+          return await get<ClaudeConversation>(
             conversationPath(organizationId, conversationId, query),
           );
         } catch (retryError) {
@@ -115,15 +116,16 @@ export async function fetchClaudeConversation(
       }
 
       const status = error instanceof ApiError ? error.status : 0;
-      const isTimeout = error instanceof DOMException && error.name === 'AbortError';
+      const isTimeout = error instanceof DOMException && error.name === 'TimeoutError';
       if (!isTimeout && status !== 0 && !TRANSIENT_STATUSES.has(status) && status < 400) {
         throw error;
       }
     }
   }
 
+  if (Date.now() >= deadline) throw lastError;
   try {
-    const latest = await claudeGet<{ snapshot?: ClaudeConversation }>(
+    const latest = await get<{ snapshot?: ClaudeConversation }>(
       `/api/organizations/${organizationId}/chat_conversations/${conversationId}/latest`,
     );
     if (latest.snapshot?.chat_messages) return latest.snapshot;

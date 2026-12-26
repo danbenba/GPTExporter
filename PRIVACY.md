@@ -1,8 +1,8 @@
 # Privacy Policy — GPT Exporter
 
-**Last updated: 2 August 2026**
+**Last updated: 26 December 2026**
 
-GPT Exporter is a Chrome extension that exports your own ChatGPT conversations to a file on your computer.
+GPT Exporter is a Chrome extension that exports your own ChatGPT and Claude conversations to a file on your computer.
 
 ## Summary
 
@@ -10,13 +10,22 @@ GPT Exporter is a Chrome extension that exports your own ChatGPT conversations t
 
 ## What the extension accesses
 
-To build an export, the extension reads the conversation you are currently viewing on `chatgpt.com`. It does this by calling ChatGPT's own API from the page itself, using the session you are already signed in to:
+To build an export, the extension reads the conversation you ask it to export on `chatgpt.com` or `claude.ai`. It does this by calling the site's own API from the page itself, using the session you are already signed in to.
+
+On ChatGPT:
 
 - `GET https://chatgpt.com/api/auth/session` — to obtain the short-lived access token the ChatGPT web app itself uses.
 - `GET https://chatgpt.com/backend-api/conversation/{id}` — to read the conversation you asked to export.
 - `GET https://chatgpt.com/backend-api/files/{id}/download` — only when an export includes images, to resolve them.
 
-These requests go to OpenAI's servers only, from your own browser, under your own session. They are the same requests the ChatGPT website already makes. No data is ever sent to the developer or to any third party.
+On Claude:
+
+- `GET https://claude.ai/api/organizations` — to find which of your workspaces holds the conversation.
+- `GET https://claude.ai/api/organizations/{org}/chat_conversations/{id}` — to read the conversation you asked to export.
+- `GET https://claude.ai/v1/code/sessions/{id}` and `/events` — only when you export a Claude Code or Cowork session.
+- The conversation's own image files on `claude.ai` — only when an export includes images.
+
+Each request goes only to the site the conversation is on (OpenAI's servers for ChatGPT, Anthropic's servers for Claude), from your own browser, under your own session. No data is ever sent to the developer or to any third party.
 
 The resulting file (Markdown, HTML, JSON, TXT, or PDF) is written directly to your device through the browser's normal download or print flow.
 
@@ -26,12 +35,14 @@ The extension stores a single object in `chrome.storage.local`: your export pref
 
 ## Access tokens
 
-The ChatGPT access token is held in memory only, for the duration of an export, and is used solely to authenticate the read requests listed above against OpenAI's servers. It is never stored, logged, or transmitted anywhere else.
+The ChatGPT access token is held in memory only, for the duration of an export, and is used solely to authenticate the read requests listed above against OpenAI's servers. It is never stored, logged, or transmitted anywhere else. On Claude no token is read: the browser's own session cookie is used.
 
 ## Permissions
 
 - `storage` — to remember your export preferences between sessions.
-- Host access to `https://chatgpt.com/*` and `https://chat.openai.com/*` — required to display the export buttons on the ChatGPT interface and to read the conversation you choose to export. The extension is inactive on every other website.
+- Host access to `https://chatgpt.com/*`, `https://chat.openai.com/*` and `https://claude.ai/*` — required to display the export buttons on ChatGPT and Claude and to read the conversation you choose to export. The extension is inactive on every other website.
+
+This policy covers the version published on the Chrome Web Store. A build made from the source code with `npm run build` also runs on Grok, Gemini and Perplexity. It works the same way there: requests go only to the site the conversation is on.
 
 ## Remote code
 

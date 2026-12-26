@@ -10,6 +10,7 @@ import type {
   NormalizedMessage,
 } from '@/core/model/normalized';
 import { walkActiveBranch } from './branch';
+import { citationsFrom, resolveReferences, uniqueCitations } from './references';
 
 const WRITING_PATTERN = /:::writing\{[^}]*\}([\s\S]*?)(?::::|$)/g;
 
@@ -98,7 +99,13 @@ function contentToBlocks(content: MessageContent): NormalizedBlock[] {
 }
 
 function normalizeMessage(message: ConversationMessage): NormalizedMessage | null {
-  const blocks = contentToBlocks(message.content);
+  const references = message.metadata?.content_references;
+  const toolCall =
+    message.author.role === 'assistant' && Boolean(message.recipient) && message.recipient !== 'all';
+  const blocks = contentToBlocks(message.content)
+    .map((block) => ({ ...block, text: resolveReferences(block.text, references) }))
+    .filter((block) => block.kind === 'image' || block.text.trim() !== '')
+    .map((block) => (toolCall ? { ...block, toolCall } : block));
   if (blocks.length === 0) return null;
 
   const role = message.author.role;
@@ -120,7 +127,7 @@ function normalizeMessage(message: ConversationMessage): NormalizedMessage | nul
     model: message.metadata?.model_slug ?? message.metadata?.default_model_slug,
     createTime: message.create_time ?? undefined,
     blocks,
-    citations,
+    citations: uniqueCitations([...citations, ...citationsFrom(references)]),
   };
 }
 

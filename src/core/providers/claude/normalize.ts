@@ -83,6 +83,14 @@ function stringifyToolPayload(value: unknown): string {
   }
 }
 
+function toolResultText(content: unknown): string {
+  if (!Array.isArray(content)) return stringifyToolPayload(content);
+  const texts = content
+    .map((entry) => (entry as { text?: unknown } | null)?.text)
+    .filter((text): text is string => typeof text === 'string' && text.trim() !== '');
+  return texts.length > 0 ? texts.join('\n') : stringifyToolPayload(content);
+}
+
 function blockToNormalized(
   block: ClaudeContentBlock,
   artifacts: Map<string, ArtifactState>,
@@ -132,15 +140,15 @@ function blockToNormalized(
       }
       const payload = stringifyToolPayload(block.input);
       return payload
-        ? [{ kind: 'code', text: payload, language: 'json', title: toolLabel(block.name) }]
+        ? [{ kind: 'code', text: payload, language: 'json', title: toolLabel(block.name), toolCall: true }]
         : [];
     }
     case 'tool_result': {
-      const payload = stringifyToolPayload(block.content);
+      const payload = toolResultText(block.content);
       if (!payload.trim()) return [];
       return [
         block.is_error
-          ? { kind: 'error', text: payload, title: toolLabel(block.name) }
+          ? { kind: 'error', text: payload, title: toolLabel(block.name), toolCall: true }
           : { kind: 'execution-output', text: payload },
       ];
     }

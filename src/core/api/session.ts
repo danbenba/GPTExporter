@@ -1,4 +1,4 @@
-import { SESSION_TOKEN_SAFETY_WINDOW_MS } from '@/shared/constants';
+import { LOOKUP_TIMEOUT_MS, SESSION_TOKEN_SAFETY_WINDOW_MS } from '@/shared/constants';
 import { endpoints } from './endpoints';
 import { AuthError } from './errors';
 
@@ -19,7 +19,10 @@ export async function getAccessToken(force = false): Promise<string> {
   if (!force && cached && cached.expiresAt - SESSION_TOKEN_SAFETY_WINDOW_MS > Date.now()) {
     return cached.accessToken;
   }
-  const response = await fetch(endpoints.session(), { credentials: 'include' });
+  const response = await fetch(endpoints.session(), {
+    credentials: 'include',
+    signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+  });
   if (!response.ok) {
     throw new AuthError(`Session endpoint returned ${response.status}`);
   }

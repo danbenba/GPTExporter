@@ -8,7 +8,7 @@ function filterMessage(message: NormalizedMessage, options: ExportOptions): Norm
 
   const blocks = message.blocks.filter((block) => {
     if (block.kind === 'thought') return options.includeThoughts;
-    if (block.kind === 'execution-output') return options.includeToolBlocks;
+    if (block.kind === 'execution-output' || block.toolCall) return options.includeToolBlocks;
     return true;
   });
   if (blocks.length === 0) return null;

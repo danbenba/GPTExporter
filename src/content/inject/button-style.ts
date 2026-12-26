@@ -5,14 +5,41 @@ export interface InjectedButtonStyle {
   fontFamily: string;
   radius: string;
   compact: boolean;
+  metrics: ButtonMetrics;
+}
+
+interface ButtonMetrics {
+  header: number;
+  headerIcon: number;
+  headerRadius: string;
+  turn: number;
+  turnIcon: number;
+  turnRadius: string;
+}
+
+/** Sizes measured on each site's own buttons. */
+function metricsFor(provider: Provider, compact: boolean): ButtonMetrics {
+  const radius = provider.theme.radiusControl;
+  switch (provider.id) {
+    case 'chatgpt':
+      return { header: 36, headerIcon: 20, headerRadius: '9999px', turn: 32, turnIcon: 18, turnRadius: '9999px' };
+    case 'claude':
+      return { header: 28, headerIcon: 16, headerRadius: '8px', turn: 24, turnIcon: 15, turnRadius: '6px' };
+    default:
+      return compact
+        ? { header: 32, headerIcon: 18, headerRadius: radius, turn: 28, turnIcon: 16, turnRadius: '9999px' }
+        : { header: 36, headerIcon: 19, headerRadius: radius, turn: 30, turnIcon: 17, turnRadius: radius };
+  }
 }
 
 export function buttonStyle(provider: Provider): InjectedButtonStyle {
+  const compact = provider.id === 'claude' || provider.id === 'gemini';
   return {
     palette: provider.isDarkTheme() ? provider.theme.dark : provider.theme.light,
     fontFamily: provider.theme.fontFamily,
     radius: provider.theme.radiusControl,
-    compact: provider.id === 'claude' || provider.id === 'gemini',
+    compact,
+    metrics: metricsFor(provider, compact),
   };
 }
 
@@ -44,12 +71,13 @@ function bindHover(element: HTMLElement, style: InjectedButtonStyle): void {
 
 export function styleHeaderButton(element: HTMLElement, style: InjectedButtonStyle): void {
   applyBase(element, style);
-  const size = style.compact ? '32px' : '36px';
+  const size = `${style.metrics.header}px`;
   element.style.setProperty('width', size, 'important');
   element.style.setProperty('height', size, 'important');
   element.style.setProperty('padding', '0', 'important');
   element.style.setProperty('gap', '0', 'important');
-  element.style.setProperty('border-radius', style.radius, 'important');
+  element.style.setProperty('border-radius', style.metrics.headerRadius, 'important');
+  element.style.setProperty('flex', 'none', 'important');
   element.style.setProperty('color', style.palette.textPrimary, 'important');
   element.style.setProperty('font-size', '14px', 'important');
   element.dataset.restColor = style.palette.textPrimary;
@@ -58,12 +86,13 @@ export function styleHeaderButton(element: HTMLElement, style: InjectedButtonSty
 
 export function styleTurnButton(element: HTMLElement, style: InjectedButtonStyle): void {
   applyBase(element, style);
-  const size = style.compact ? '28px' : '30px';
+  const size = `${style.metrics.turn}px`;
   element.style.setProperty('width', size, 'important');
   element.style.setProperty('height', size, 'important');
   element.style.setProperty('padding', '0', 'important');
   element.style.setProperty('gap', '0', 'important');
-  element.style.setProperty('border-radius', style.compact ? '9999px' : style.radius, 'important');
+  element.style.setProperty('border-radius', style.metrics.turnRadius, 'important');
+  element.style.setProperty('flex', 'none', 'important');
   element.style.setProperty('color', style.palette.textSecondary, 'important');
   element.style.setProperty('font-size', '13px', 'important');
   element.dataset.restColor = style.palette.textSecondary;

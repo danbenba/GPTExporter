@@ -1,17 +1,17 @@
 import { defineConfig } from 'vite';
 import { crx } from '@crxjs/vite-plugin';
 import { fileURLToPath } from 'node:url';
-import manifest from './src/manifest.config';
+import { createManifest } from './src/manifest.config';
 
-export default defineConfig({
-  plugins: [crx({ manifest })],
+export default defineConfig(({ mode }) => ({
+  plugins: [crx({ manifest: createManifest(mode === 'store' ? 'store' : 'full') })],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   build: {
-    outDir: 'dist',
+    outDir: mode === 'store' ? 'dist-store' : 'dist',
     emptyOutDir: true,
     sourcemap: false,
     rollupOptions: {
@@ -21,4 +21,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

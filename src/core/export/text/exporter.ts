@@ -23,7 +23,7 @@ export const textExporter: Exporter = {
       const time = options.includeTimestamps
         ? ` (${formatDateTime(message.createTime, locale as Locale)})`
         : '';
-      lines.push(`${roleLabel(message, locale as Locale)}${time} :`);
+      lines.push(`${roleLabel(message, locale as Locale, conversation.source)}${time} :`);
       for (const block of message.blocks) {
         if (block.kind === 'image') {
           lines.push(`[${dict.image}]`);

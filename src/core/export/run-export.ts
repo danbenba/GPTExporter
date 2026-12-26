@@ -7,6 +7,7 @@ import { buildZip } from './zip';
 import type { AssetMap } from './types';
 import { applyExportOptions } from './filter';
 import { getExporter } from './registry';
+import { exportSelection, type MessageSelection } from './select';
 
 export type ExportPhase = 'fetching' | 'assets' | 'rendering';
 
@@ -14,10 +15,8 @@ export interface ExportRequest {
   provider: Provider;
   conversationId: string;
   options: ExportOptions;
-  messageId?: string | null;
-  extraMessageId?: string | null;
-  messageIndex?: number | null;
-  extraMessageIndex?: number | null;
+  /** Limits the export to one message. */
+  selection?: MessageSelection;
   toClipboard?: boolean;
   onPhase?: (phase: ExportPhase) => void;
 }
@@ -27,35 +26,16 @@ export async function runExport(request: ExportRequest): Promise<string> {
     provider,
     conversationId,
     options,
-    messageId,
-    extraMessageId,
-    messageIndex,
-    extraMessageIndex,
+    selection,
     toClipboard,
     onPhase,
   } = request;
 
   onPhase?.('fetching');
   const { normalized: fetched, raw } = await provider.fetchConversation(conversationId);
-  let normalized = applyExportOptions(fetched, options);
-
-  if (messageId) {
-    const wanted = new Set([messageId, extraMessageId].filter(Boolean) as string[]);
-    normalized = {
-      ...normalized,
-      messages: normalized.messages.filter((message) => wanted.has(message.id)),
-    };
-  } else if (typeof messageIndex === 'number' && messageIndex >= 0) {
-    const wanted = new Set(
-      [messageIndex, extraMessageIndex].filter(
-        (index): index is number => typeof index === 'number' && index >= 0,
-      ),
-    );
-    normalized = {
-      ...normalized,
-      messages: normalized.messages.filter((_, index) => wanted.has(index)),
-    };
-  }
+  const normalized = selection
+    ? exportSelection(fetched, selection, options)
+    : applyExportOptions(fetched, options);
 
   onPhase?.('assets');
   const wantsAssets =

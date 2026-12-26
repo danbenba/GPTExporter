@@ -155,14 +155,14 @@ function blocksFromPayload(payload: SessionPayload, includeTools: boolean): Norm
     } else if (block.type === 'tool_use' && includeTools) {
       const payloadText = stringifyToolContent(block.input);
       if (payloadText.trim()) {
-        blocks.push({ kind: 'code', text: payloadText, language: 'json', title: block.name });
+        blocks.push({ kind: 'code', text: payloadText, language: 'json', title: block.name, toolCall: true });
       }
     } else if (block.type === 'tool_result' && includeTools) {
       const resultText = stringifyToolContent(block.content);
       if (resultText.trim()) {
         blocks.push(
           block.is_error
-            ? { kind: 'error', text: resultText, title: block.name }
+            ? { kind: 'error', text: resultText, title: block.name, toolCall: true }
             : { kind: 'execution-output', text: resultText },
         );
       }
