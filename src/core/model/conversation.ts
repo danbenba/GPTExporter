@@ -1,3 +1,5 @@
+import type { ContentReference } from '@/core/tree/references';
+
 export type AuthorRole = 'system' | 'user' | 'assistant' | 'tool';
 
 export interface MessageAuthor {
@@ -126,7 +128,7 @@ export interface MessageMetadata {
   model_slug?: string;
   default_model_slug?: string;
   citations?: Citation[];
-  content_references?: Array<Record<string, unknown>>;
+  content_references?: ContentReference[];
   attachments?: AttachmentMeta[];
   finish_details?: { type?: string; [key: string]: unknown };
   is_visually_hidden_from_conversation?: boolean;
