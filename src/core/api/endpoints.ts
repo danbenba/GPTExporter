@@ -6,7 +6,8 @@ export const endpoints = {
   conversations: (offset: number, limit: number) =>
     `${API_BASE}/conversations?offset=${offset}&limit=${limit}`,
   fileDownload: (fileId: string) => `${API_BASE}/files/${encodeURIComponent(fileId)}/download`,
-  fileDownloadLegacy: (fileId: string) =>
-    `${API_BASE}/files/download/${encodeURIComponent(fileId)}`,
+  fileDownloadInConversation: (fileId: string, conversationId?: string) =>
+    `${API_BASE}/files/download/${encodeURIComponent(fileId)}` +
+    (conversationId ? `?conversation_id=${encodeURIComponent(conversationId)}&inline=false` : ''),
   accountsCheck: () => `${API_BASE}/accounts/check/v4-2023-04-27`,
 };

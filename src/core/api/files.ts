@@ -8,21 +8,24 @@ interface FileDownloadResponse {
 }
 
 export function extractFileId(assetPointer: string): string | null {
-  const match = assetPointer.match(/(file-[A-Za-z0-9]+)/);
+  const match = assetPointer.match(/(file[-_][A-Za-z0-9]+)/);
   return match ? match[1] : null;
 }
 
-export async function resolveFileUrl(assetPointer: string): Promise<string | null> {
+export async function resolveFileUrl(
+  assetPointer: string,
+  conversationId?: string,
+): Promise<string | null> {
   const fileId = extractFileId(assetPointer);
   if (!fileId) return null;
   try {
     const data = await apiGet<FileDownloadResponse>(endpoints.fileDownload(fileId));
     if (data.download_url) return data.download_url;
   } catch (error) {
-    logger.warn('primary file endpoint failed, trying legacy', error);
+    logger.warn('primary file endpoint failed, trying the conversation one', error);
   }
   try {
-    const data = await apiGet<FileDownloadResponse>(endpoints.fileDownloadLegacy(fileId));
+    const data = await apiGet<FileDownloadResponse>(endpoints.fileDownloadInConversation(fileId, conversationId));
     return data.download_url ?? null;
   } catch (error) {
     logger.warn('unable to resolve file asset', fileId, error);

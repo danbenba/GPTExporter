@@ -62,8 +62,8 @@ export const chatgptProvider: Provider = {
     const normalized = normalizeConversation(raw, this.conversationUrl(raw.id));
     return { normalized: { ...normalized, source: 'chatgpt' }, raw };
   },
-  resolveAsset(pointer) {
-    return resolveFileUrl(pointer);
+  resolveAsset(pointer, conversationId) {
+    return resolveFileUrl(pointer, conversationId);
   },
   isDarkTheme: isChatgptDark,
 };

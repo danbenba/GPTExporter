@@ -25,7 +25,7 @@ export async function downloadAssets(
   let index = 0;
   for (const pointer of pointers) {
     index += 1;
-    const url = await provider.resolveAsset(pointer);
+    const url = await provider.resolveAsset(pointer, conversation.id);
     if (!url) continue;
     try {
       const response = await fetch(url, { credentials: 'include' });
@@ -61,7 +61,7 @@ export async function collectAssets(
   const assets: AssetMap = {};
   await Promise.all(
     [...pointers].map(async (pointer) => {
-      const url = await provider.resolveAsset(pointer);
+      const url = await provider.resolveAsset(pointer, conversation.id);
       if (!url) return;
       if (!embed) {
         assets[pointer] = url;
