@@ -3,7 +3,7 @@ import { extractFileId } from '@/core/api/files';
 import { applyExportOptions } from '@/core/export/filter';
 import { markdownExporter } from '@/core/export/markdown/exporter';
 import { modelDisplayName } from '@/core/export/render-utils';
-import { MessageNotFoundError, selectMessages } from '@/core/export/select';
+import { exportSelection, MessageNotFoundError, selectMessages } from '@/core/export/select';
 import { DEFAULT_EXPORT_OPTIONS } from '@/core/model/export-options';
 import { normalizeClaudeConversation } from '@/core/providers/claude/normalize';
 import { normalizeConversation } from '@/core/tree/normalize';
@@ -25,6 +25,12 @@ describe('ChatGPT answers', () => {
 
   it('never leaves a private-use character behind', () => {
     expect(resolveReferences('a\ue200cite\ue202turn9\ue201b\ue203')).toBe('ab');
+  });
+
+  it('never makes a link of anything but a web address', () => {
+    const marker = '\ue200cite\ue202turn1\ue201';
+    const items = [{ url: 'javascript:alert(1)', title: 'Piège' }];
+    expect(resolveReferences(`a${marker}`, [{ matched_text: marker, items }])).toBe('a(Piège)');
   });
 
   it('names new models', () => {
@@ -52,6 +58,25 @@ describe('export options', () => {
       selectMessages(claude, { ...pick, messageIds: ['ca2'], withPrompt }).messages.map(({ id }) => id);
     expect(ids(true)).toEqual(['cu2', 'ca2']);
     expect(ids(false)).toEqual(['ca2']);
+  });
+
+  const thinking = {
+    ...claude,
+    messages: claude.messages.map((message) =>
+      message.id === 'ca1' ? { ...message, blocks: [{ kind: 'thought' as const, text: 'Je réfléchis' }] } : message,
+    ),
+  };
+
+  it('counts page positions before hiding anything', () => {
+    const selection = { messageIds: [], messageIndex: 3, userMessageIndex: 2, withPrompt: true };
+    const { messages } = exportSelection(thinking, selection, DEFAULT_EXPORT_OPTIONS);
+    expect(messages.map(({ id }) => id)).toEqual(['cu2', 'ca2']);
+  });
+
+  it('keeps a picked message even when options would hide all of it', () => {
+    const options = { ...DEFAULT_EXPORT_OPTIONS, includeThoughts: false };
+    const result = exportSelection(thinking, { ...pick, messageIds: ['ca1'], withPrompt: true }, options);
+    expect(result.messages.map(({ id }) => id)).toEqual(['cu1', 'ca1']);
   });
 
   it('fails loudly instead of writing an empty file', () => {
