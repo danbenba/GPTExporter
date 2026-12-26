@@ -32,4 +32,10 @@ export const EXPORT_CREDIT_URL = 'https://danbenba.dev';
 
 export const URL_POLL_INTERVAL_MS = 400;
 export const DOM_RETRY_INTERVAL_MS = 500;
+
+/** Time limits cover the whole request, body included. */
+export const CONVERSATION_TIMEOUT_MS = 60_000;
+export const CLAUDE_EXPORT_DEADLINE_MS = 120_000;
+export const LOOKUP_TIMEOUT_MS = 15_000;
+export const FILE_DOWNLOAD_TIMEOUT_MS = 30_000;
 export const SESSION_TOKEN_SAFETY_WINDOW_MS = 60_000;
