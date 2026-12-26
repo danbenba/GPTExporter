@@ -1,5 +1,6 @@
 import type { Provider } from '../types';
 import { fetchClaudeConversation, resolveClaudeAsset } from './api';
+import { describeClaudeTurn, listClaudeTurnBars } from './dom';
 import { normalizeClaudeConversation } from './normalize';
 import {
   fetchSessionEvents,
@@ -24,14 +25,16 @@ export const claudeProvider: Provider = {
   conversationPathPattern: PATH_PATTERN,
   theme: claudeTheme,
   selectors: {
-    headerAnchor: 'button[aria-label="Fichiers"]',
+    headerAnchor: '[data-testid="chat-header"] [data-action="share"]',
     turnActionButton: '[data-testid="action-bar-copy"]',
     conversationTurn: '.font-claude-response',
     messageIdAttribute: 'data-message-uuid',
     messageRoleAttribute: 'data-testid',
     chatMenu: '[role="menu"]',
     chatMenuItem: '[role="menuitem"]',
-    chatMenuTrigger: 'button[aria-label^="Plus d\'options pour"], button[aria-label^="More options for"]',
+    chatMenuDelete: '[data-testid="delete-session-trigger"]',
+    chatRow: 'li[data-row-key], li',
+    chatTitleTrigger: '[data-testid="chat-title-menu"], [data-testid="chat-header"]',
     chatMenuShortcut: 'E',
   },
   toast: {
@@ -46,14 +49,15 @@ export const claudeProvider: Provider = {
     shadow: '0 4px 8px 0 rgba(11,11,11,.08), 0 12px 28px -2px rgba(0,0,0,.24)',
   },
   resolveHeaderAnchor() {
-    const candidates = [...document.querySelectorAll('button')].filter((button) => {
-      const rect = button.getBoundingClientRect();
-      return rect.top < 48 && rect.width > 0 && rect.left > window.innerWidth * 0.5;
-    });
-    const container = candidates[0]?.parentElement;
-    if (container && container.className.toString().includes('items-center')) return container;
-    return container ?? null;
+    const header = document.querySelector('[data-testid="chat-header"]');
+    return (
+      header?.querySelector('[data-side-panel-toggle]') ??
+      header ??
+      document.querySelector('button[aria-label="Fichiers"], button[aria-label="Files"]')
+    );
   },
+  listTurnBars: () => listClaudeTurnBars(),
+  describeTurn: describeClaudeTurn,
   matches(url = location.href) {
     return this.origins.some((origin) => url.startsWith(origin));
   },
@@ -88,6 +92,9 @@ export const claudeProvider: Provider = {
     return resolveClaudeAsset(pointer);
   },
   isDarkTheme() {
+    const mode = document.documentElement.dataset.mode;
+    if (mode === 'dark') return true;
+    if (mode === 'light') return false;
     const scheme = getComputedStyle(document.documentElement).colorScheme;
     if (scheme.includes('dark') && !scheme.includes('light')) return true;
     if (document.documentElement.classList.contains('light')) return false;
