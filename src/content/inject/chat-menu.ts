@@ -46,7 +46,7 @@ function resolveMenu(
   if (!provider.selectors.chatMenuDelete) {
     return { conversationId: findConversationId(menu, provider), destructive };
   }
-  return { conversationId: destructive ? conversationFromOrigin(provider) : null, destructive };
+  return { conversationId: destructive ? conversationFromOrigin(provider, menu) : null, destructive };
 }
 
 function dismissMenu(menu: Element): void {
@@ -72,17 +72,23 @@ export function mountChatMenuItem(
   if (!menuSelector || !itemSelector) return;
 
   for (const menu of document.querySelectorAll(menuSelector)) {
-    if (menu.querySelector(`.${MENU_ITEM_CLASS}`)) continue;
-    const items = [...menu.querySelectorAll(itemSelector)];
+    const mounted = menu.querySelector<HTMLElement>(`.${MENU_ITEM_CLASS}`);
+    const items = [...menu.querySelectorAll(itemSelector)].filter((item) => item !== mounted);
     if (items.length === 0) continue;
 
     const { conversationId, destructive } = resolveMenu(provider, menu, items);
+    if (mounted) {
+      // The site may reuse a menu for another conversation: never keep the previous one.
+      if (mounted.dataset.conversationId === conversationId) continue;
+      mounted.remove();
+    }
     if (!conversationId) continue;
 
     const shortcut = provider.selectors.chatMenuShortcut;
     const item = document.createElement('button');
     item.className = MENU_ITEM_CLASS;
     item.type = 'button';
+    item.dataset.conversationId = conversationId;
     item.setAttribute('role', 'menuitem');
     if (shortcut) item.setAttribute('aria-keyshortcuts', shortcut);
     const style = buttonStyle(provider);
