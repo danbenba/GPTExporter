@@ -2,6 +2,7 @@ import { t } from '@/i18n';
 import type { Provider } from '@/core/providers/types';
 import { logoSvg } from '@/content/ui/icons';
 import { buttonStyle, styleIcon, styleMenuItem } from './button-style';
+import { conversationFromOrigin } from './menu-origin';
 
 const MENU_ITEM_CLASS = 'gptx-menu-item-gptx';
 const CONVERSATION_ID_PATTERN =
@@ -29,8 +30,35 @@ function findConversationId(menu: Element, provider: Provider): string | null {
   return provider.getConversationId();
 }
 
-function insertionPoint(items: Element[]): { anchor: Element; before: boolean } {
-  const destructive = items.find((item) => DELETE_LABEL.test(item.textContent?.trim() ?? ''));
+function deleteItem(provider: Provider, menu: Element, items: Element[]): Element | undefined {
+  const { chatMenuDelete } = provider.selectors;
+  const marked = chatMenuDelete ? menu.querySelector(chatMenuDelete) : null;
+  return marked ?? items.find((item) => DELETE_LABEL.test(item.textContent?.trim() ?? ''));
+}
+
+/** ChatGPT and Claude open many unrelated menus (models, tools, feedback): skip those. */
+function resolveMenu(
+  provider: Provider,
+  menu: Element,
+  items: Element[],
+): { conversationId: string | null; destructive: Element | undefined } {
+  const destructive = deleteItem(provider, menu, items);
+  if (!provider.selectors.chatMenuDelete) {
+    return { conversationId: findConversationId(menu, provider), destructive };
+  }
+  return { conversationId: destructive ? conversationFromOrigin(provider) : null, destructive };
+}
+
+function dismissMenu(menu: Element): void {
+  menu.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }),
+  );
+}
+
+function insertionPoint(
+  items: Element[],
+  destructive: Element | undefined,
+): { anchor: Element; before: boolean } {
   if (destructive) return { anchor: destructive, before: true };
   return { anchor: items[items.length - 1], before: false };
 }
@@ -48,15 +76,15 @@ export function mountChatMenuItem(
     const items = [...menu.querySelectorAll(itemSelector)];
     if (items.length === 0) continue;
 
-    const conversationId = findConversationId(menu, provider);
+    const { conversationId, destructive } = resolveMenu(provider, menu, items);
     if (!conversationId) continue;
-
 
     const shortcut = provider.selectors.chatMenuShortcut;
     const item = document.createElement('button');
     item.className = MENU_ITEM_CLASS;
     item.type = 'button';
     item.setAttribute('role', 'menuitem');
+    if (shortcut) item.setAttribute('aria-keyshortcuts', shortcut);
     const style = buttonStyle(provider);
     item.innerHTML =
       `<span class="gptx-menu-icon">${logoSvg}</span>` +
@@ -83,6 +111,7 @@ export function mountChatMenuItem(
     let cleanup = (): void => {};
     const trigger = () => {
       cleanup();
+      dismissMenu(menu);
       onSelect(conversationId);
     };
 
@@ -115,7 +144,7 @@ export function mountChatMenuItem(
       document.addEventListener('keydown', onKeyDown, true);
     }
 
-    const { anchor, before } = insertionPoint(items);
+    const { anchor, before } = insertionPoint(items, destructive);
     if (before) anchor.before(item);
     else anchor.after(item);
   }
