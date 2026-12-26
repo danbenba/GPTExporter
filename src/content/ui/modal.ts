@@ -1,9 +1,9 @@
 import { AuthError, RateLimitError } from '@/core/api/errors';
 import { runExport, type ExportPhase } from '@/core/export/run-export';
+import { MessageNotFoundError } from '@/core/export/select';
 import { EXPORT_FORMATS, type ExportFormat, type ExportOptions } from '@/core/model/export-options';
 import { t } from '@/i18n';
-import type { Provider } from '@/core/providers/types';
-import type { TurnLocation } from '@/content/dom/turn-index';
+import type { Provider, TurnLocation } from '@/core/providers/types';
 import { loadOptions, saveOptions } from '@/content/options-store';
 import {
   checkIconSvg,
@@ -292,7 +292,7 @@ export class ExportModal {
     row.className = 'gptx-actions';
 
     const hasPrompt =
-      turn.userMessageId !== null ||
+      turn.messageIds.length > 0 ||
       (turn.userMessageIndex !== null && turn.userMessageIndex >= 0);
     if (turn.role === 'assistant' && hasPrompt) {
       const withUser = document.createElement('button');
@@ -539,12 +539,12 @@ export class ExportModal {
         provider: this.request.provider,
         conversationId: this.request.conversationId,
         options: this.options,
-        messageId: this.request.turn?.messageId ?? undefined,
-        extraMessageId: this.includeUserTurn ? this.request.turn?.userMessageId : undefined,
-        messageIndex: this.request.turn?.messageIndex ?? undefined,
-        extraMessageIndex: this.includeUserTurn
-          ? this.request.turn?.userMessageIndex
-          : undefined,
+        selection: this.request.turn && {
+          messageIds: this.request.turn.messageIds,
+          messageIndex: this.request.turn.messageIndex,
+          userMessageIndex: this.request.turn.userMessageIndex,
+          withPrompt: this.includeUserTurn,
+        },
         toClipboard: this.toClipboard,
         onPhase: (phase) => {
           status.textContent = this.phaseLabel(phase);
@@ -570,6 +570,8 @@ export class ExportModal {
         status.textContent = t('notAuthenticated');
       } else if (error instanceof RateLimitError) {
         status.textContent = t('rateLimited');
+      } else if (error instanceof MessageNotFoundError) {
+        status.textContent = t('messageNotFound');
       } else {
         status.textContent = `${t('exportFailed')} — ${(error as Error).message ?? ''}`;
       }
