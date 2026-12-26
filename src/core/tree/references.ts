@@ -21,17 +21,22 @@ const SEPARATOR = '\ue202';
 const MARKER = new RegExp(`${OPEN}([^${OPEN}${CLOSE}]*)${CLOSE}`, 'g');
 const STRAY = /[\ue200-\ue206]/g;
 
+function isWebUrl(url: string | undefined): url is string {
+  return /^https?:\/\//i.test(url ?? '');
+}
+
 function sourcesOf(reference: ContentReference): ReferenceSource[] {
   const direct = [...(reference.items ?? []), ...(reference.sources ?? [])];
   const nested = direct.flatMap((source) => [source, ...(source.supporting_websites ?? [])]);
-  return [reference, ...nested].filter((source) => /^https?:\/\//.test(source.url ?? ''));
+  return [reference, ...nested].filter((source) => isWebUrl(source.url));
 }
 
 function replacementFor(reference: ContentReference): string {
   if (reference.alt) return reference.alt;
   const links = (reference.items ?? [])
     .filter((item) => item.url)
-    .map((item) => `[${item.title ?? item.url}](${item.url})`);
+    .map((item) => (isWebUrl(item.url) ? `[${item.title ?? item.url}](${item.url})` : (item.title ?? '')))
+    .filter(Boolean);
   return links.length > 0 ? `(${links.join(', ')})` : '';
 }
 
