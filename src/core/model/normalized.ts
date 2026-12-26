@@ -18,6 +18,8 @@ export interface NormalizedBlock {
   assetPointer?: string;
   width?: number;
   height?: number;
+  /** Call made by the assistant to one of its tools, not part of its answer. */
+  toolCall?: boolean;
 }
 
 export type ConversationSource = 'chatgpt' | 'claude' | 'grok' | 'gemini' | 'perplexity';
