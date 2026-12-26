@@ -23,7 +23,7 @@ export function mountHeaderButton(provider: Provider, onClick: () => void): void
 
   const style = buttonStyle(provider);
   styleHeaderButton(button, style);
-  styleIcon(button, style.compact ? 18 : 19);
+  styleIcon(button, style.metrics.headerIcon);
 
   button.addEventListener('click', (event) => {
     event.preventDefault();
