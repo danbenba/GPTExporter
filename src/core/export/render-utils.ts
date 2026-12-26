@@ -211,6 +211,7 @@ export function modelDisplayName(slug: string | undefined): string {
         (_, major: string, minor: string) => `GPT-${major}.${minor}`,
       )
       .replace(/-/g, ' ')
+      .replace(/^GPT /, 'GPT-')
       .replace(/\bmini\b/gi, 'mini')
       .replace(/\bnano\b/gi, 'nano')
       .replace(/\binstant\b/gi, 'Instant')
