@@ -3,10 +3,11 @@ import type { Provider } from '@/core/providers/types';
 import { detectLocale, setLocale } from '@/i18n';
 import { RUNTIME_MESSAGES } from '@/shared/constants';
 import { logger } from '@/shared/logger';
-import { observeDom } from './dom/observe';
+import { observeDom, observeTheme } from './dom/observe';
 import { describeTurn } from './dom/turn-index';
 import { mountChatMenuItem } from './inject/chat-menu';
 import { mountHeaderButton, unmountHeaderButton } from './inject/header-button';
+import { watchMenuOrigin } from './inject/menu-origin';
 import { mountTurnButtons, unmountTurnButtons } from './inject/turn-buttons';
 import { watchLocation } from './router';
 import { exportModal } from './ui/modal';
@@ -65,6 +66,12 @@ function bootstrap(): void {
   setLocale(detectLocale());
   watchLocation(provider, handleConversationChange);
   observeDom(() => scheduleMount());
+  watchMenuOrigin();
+  observeTheme(provider, () => {
+    unmountHeaderButton();
+    unmountTurnButtons();
+    scheduleMount();
+  });
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type === RUNTIME_MESSAGES.openExportModal) {
