@@ -227,7 +227,7 @@ export class ExportModal {
     }
     return [
       { key: 'includeUserMessages', label: t('includeUserMessages'), hint: t('includeUserMessagesHint') },
-      { key: 'includeAssistantMessages', label: t('includeAssistantMessages'), hint: t('includeAssistantMessagesHint') },
+      { key: 'includeAssistantMessages', label: t('includeAssistantMessages', this.request!.provider.label), hint: t('includeAssistantMessagesHint') },
       ...shared,
       { key: 'includeMetadataHeader', label: t('includeMetadataHeader'), hint: t('includeMetadataHeaderHint') },
     ];
@@ -567,9 +567,9 @@ export class ExportModal {
       submit.textContent = t('export');
       status.className = 'gptx-status visible error';
       if (error instanceof AuthError) {
-        status.textContent = t('notAuthenticated');
+        status.textContent = t('notAuthenticated', this.request!.provider.label);
       } else if (error instanceof RateLimitError) {
-        status.textContent = t('rateLimited');
+        status.textContent = t('rateLimited', this.request!.provider.label);
       } else if (error instanceof MessageNotFoundError) {
         status.textContent = t('messageNotFound');
       } else {

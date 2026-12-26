@@ -60,7 +60,7 @@ export const markdownExporter: Exporter = {
     }
 
     for (const message of conversation.messages) {
-      const heading = roleLabel(message, locale as Locale);
+      const heading = roleLabel(message, locale as Locale, conversation.source);
       const time = options.includeTimestamps
         ? ` — ${formatDateTime(message.createTime, locale as Locale)}`
         : '';

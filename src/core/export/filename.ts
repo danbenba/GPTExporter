@@ -4,7 +4,7 @@ export function sanitizeFilename(title: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80);
-  return cleaned || 'chatgpt-conversation';
+  return cleaned || 'conversation';
 }
 
 export function buildFilename(title: string, extension: string, date = new Date()): string {

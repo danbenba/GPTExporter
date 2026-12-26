@@ -8,6 +8,14 @@ export const SUPPORTED_ORIGINS = [
   'https://perplexity.ai',
 ] as const;
 
+export const APP_NAMES = {
+  chatgpt: 'ChatGPT',
+  claude: 'Claude',
+  grok: 'Grok',
+  gemini: 'Gemini',
+  perplexity: 'Perplexity',
+} as const;
+
 export const EXTENSION_PREFIX = 'gptx';
 
 export const STORAGE_KEYS = {

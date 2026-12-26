@@ -1,13 +1,18 @@
 import { messages, type Locale } from '@/i18n/messages';
-import type { NormalizedMessage } from '@/core/model/normalized';
+import type { ConversationSource, NormalizedMessage } from '@/core/model/normalized';
+import { APP_NAMES } from '@/shared/constants';
 
-export function roleLabel(message: NormalizedMessage, locale: Locale): string {
+export function roleLabel(
+  message: NormalizedMessage,
+  locale: Locale,
+  source: ConversationSource = 'chatgpt',
+): string {
   const dict = messages[locale];
   switch (message.role) {
     case 'user':
       return dict.user;
     case 'assistant':
-      return dict.assistant;
+      return APP_NAMES[source];
     case 'tool':
       return dict.tool;
     default:
@@ -47,7 +52,7 @@ function claudeDisplayName(slug: string): string | null {
 export function modelDisplayName(slug: string | undefined): string {
   if (!slug) return '';
 
-  const normalizedSlug = slug.toLowerCase().trim();
+  const normalizedSlug = slug.toLowerCase().trim().replace(/-wm$/, '');
 
   const claudeName = claudeDisplayName(normalizedSlug);
   if (claudeName) return claudeName;
