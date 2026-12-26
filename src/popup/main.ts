@@ -1,8 +1,18 @@
 import { detectLocale, setLocale, t } from '@/i18n';
-import { RUNTIME_MESSAGES, SUPPORTED_ORIGINS } from '@/shared/constants';
+import { APP_NAMES, RUNTIME_MESSAGES, SUPPORTED_ORIGINS } from '@/shared/constants';
 
 const statusEl = document.getElementById('status') as HTMLParagraphElement;
 const actionEl = document.getElementById('action') as HTMLButtonElement;
+const alternateEl = document.getElementById('alternate') as HTMLButtonElement;
+
+function offerApp(button: HTMLButtonElement, name: string, url: string): void {
+  button.hidden = false;
+  button.textContent = t('popupOpenApp', name);
+  button.addEventListener('click', () => {
+    void chrome.tabs.create({ url });
+    window.close();
+  });
+}
 
 function isSupportedUrl(url: string | undefined): boolean {
   return Boolean(url && SUPPORTED_ORIGINS.some((origin) => url.startsWith(origin)));
@@ -14,13 +24,9 @@ async function init(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
   if (!tab?.id || !isSupportedUrl(tab.url)) {
-    statusEl.textContent = t('popupNotChatGpt');
-    actionEl.hidden = false;
-    actionEl.textContent = t('popupGoToChatGpt');
-    actionEl.addEventListener('click', () => {
-      void chrome.tabs.create({ url: 'https://chatgpt.com/' });
-      window.close();
-    });
+    statusEl.textContent = t('popupUnsupported');
+    offerApp(actionEl, APP_NAMES.chatgpt, 'https://chatgpt.com/');
+    offerApp(alternateEl, APP_NAMES.claude, 'https://claude.ai/');
     return;
   }
 
