@@ -33,6 +33,7 @@
     "zip": "node scripts/zip.mjs",
     "build:store": "tsc --noEmit && vite build --mode store",
     "zip:store": "node scripts/zip.mjs --store",
+    "store:images": "npm run build:store && node store/build.mjs",
     "test": "vitest run",
     "test:e2e": "npm run build:store && node tests/e2e/run.mjs"
   },
